@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MilliyTest</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#101827;color:white;padding:18px}
+header{text-align:center;padding:20px}
+header h1{color:#38bdf8}
+.card{background:#1e293b;padding:20px;border-radius:16px;margin:15px 0}
+button{background:#0284c7;color:white;border:0;padding:14px;border-radius:10px;font-size:16px;margin:5px;cursor:pointer}
+button:hover{background:#0369a1}
+.option{display:block;background:#334155;padding:14px;margin:10px 0;border-radius:10px;cursor:pointer}
+.option input{margin-right:10px}
+#timer{color:#facc15;font-size:20px}
+.progress{background:#475569;height:8px;border-radius:10px}
+#bar{background:#38bdf8;height:8px;width:0;border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+<h1>📚 MilliyTest</h1>
+<p>Matematika milliy sertifikatiga tayyorlanish</p>
+</header>
+
+<div class="card" id="home">
+<h2>Testni tanlang</h2>
+<button onclick="start('full')">36 talik test</button>
+<button onclick="start('quick')">15 talik test</button>
+<h3>Mavzular bo‘yicha mashq</h3>
+<div id="topics"></div>
+</div>
+
+<div class="card" id="quiz" hidden>
+<div id="timer">60:00</div>
+<p id="number"></p>
+<div class="progress"><div id="bar"></div></div>
+<h3 id="question"></h3>
+<div id="answers"></div>
+<button onclick="next()">Keyingi →</button>
+<button onclick="finish()">Yakunlash</button>
+</div>
+
+<div class="card" id="result" hidden>
+<h2>🏆 Natijangiz</h2>
+<h1 id="score"></h1>
+<p id="details"></p>
+<button onclick="location.reload()">Qayta boshlash</button>
+</div>
+
+<script>
+const topics=[
+"Sonlar va amallar","Foizlar","Tenglamalar","Tengsizliklar",
+"Funksiyalar","Geometriya","Uchburchaklar","Trigonometria",
+"Darajalar","Logarifmlar","Ketma-ketliklar","Ehtimollik"
+];
+
+const questions=[
+["Sonlar va amallar","12 + 18 × 2 = ?",["60","48","42","36"],1],
+["Sonlar va amallar","144 ning kvadrat ildizi nechaga teng?",["10","11","12","14"],2],
+["Sonlar va amallar","2³ + 3² = ?",["15","17","18","20"],1],
+
+["Foizlar","200 ning 20 foizi nechaga teng?",["20","30","40","50"],2],
+["Foizlar","400 ning 25 foizi nechaga teng?",["50","100","150","200"],1],
+["Foizlar","80 soni 100 ning necha foizi?",["60%","70%","80%","90%"],2],
+
+["Tenglamalar","x + 7 = 15. x = ?",["6","7","8","9"],2],
+["Tenglamalar","3x = 24. x = ?",["6","7","8","9"],2],
+["Tenglamalar","2x + 4 = 14. x = ?",["4","5","6","7"],1],
+
+["Tengsizliklar","x + 3 > 7. x ...",["x > 4","x < 4","x > 10","x < 10"],0],
+["Tengsizliklar","2x < 10. x ...",["x > 5","x < 5","x = 5","x < 10"],1],
+["Tengsizliklar","x - 4 ≥ 3. x ...",["x ≥ 7","x ≤ 7","x ≥ 1","x ≤ 1"],0],
+
+["Funksiyalar","f(x)=2x. f(3)=?",["4","5","6","8"],2],
+["Funksiyalar","y=x+5. x=2 bo‘lsa y=?",["5","6","7","8"],2],
+["Funksiyalar","f(x)=x². f(4)=?",["8","12","16","20"],2],
+
+["Geometriya","Kvadratning 1 tomoni 5. Perimetri?",["10","15","20","25"],2],
+["Geometriya","To‘g‘ri to‘rtburchak tomonlari 4 va 6. Yuzi?",["10","20","24","28"],2],
+["Geometriya","Uchburchak burchaklari yig‘indisi?",["90°","180°","270°","360°"],1],
+
+["Uchburchaklar","Katetlari 3 va 4. Gipotenuzasi?",["5","6","7","8"],0],
+["Uchburchaklar","Teng tomonli uchburchakning har bir burchagi?",["45°","60°","90°","120°"],1],
+["Uchburchaklar","Asosi 8, balandligi 5. Yuzi?",["20","30","40","50"],0],
+
+["Trigonometria","sin 30° = ?",["0","1/2","1","√3/2"],1],
+["Trigonometria","cos 0° = ?",["0","1/2","1","-1"],2],
+["Trigonometria","tg 45° = ?",["0","1","√3","2"],1],
+
+["Darajalar","2⁵ = ?",["16","24","32","64"],2],
+["Darajalar","5⁰ = ?",["0","1","5","10"],1],
+["Darajalar","3² × 3 = ?",["9","18","27","81"],2],
+
+["Logarifmlar","log₂ 8 = ?",["2","3","4","8"],1],
+["Logarifmlar","log₁₀ 100 = ?",["1","2","3","10"],1],
+["Logarifmlar","log₃ 27 = ?",["2","3","4","9"],1],
+
+["Ketma-ketliklar","2, 4, 6, 8, ... Keyingi son?",["9","10","11","12"],1],
+["Ketma-ketliklar","3, 6, 12, 24, ... Keyingi son?",["36","42","48","50"],2],
+["Ketma-ketliklar","1, 4, 9, 16, ... Keyingi son?",["20","24","25","36"],2],
+
+["Ehtimollik","Tanga tashlanganda gerb tushish ehtimoli?",["1/4","1/2","1","0"],1],
+["Ehtimollik","Oddiy kubikda 6 tushish ehtimoli?",["1/2","1/3","1/6","1/4"],2],
+["Ehtimollik","Qutida 3 ta qizil, 2 ta ko‘k shar bor. Qizil shar olish ehtimoli?",["2/5","3/5","1/5","1/2"],1]
+];
+
+let list=[],answers={},current=0,seconds=0,clock;
+
+const topicsBox=document.getElementById("topics");
+topics.forEach(t=>{
+let b=document.createElement("button");
+b.textContent=t;
+b.onclick=()=>start("topic",t);
+topicsBox.appendChild(b);
+});
+
+function start(mode,topic){
+list=questions.map((q,i)=>i);
+if(mode==="quick") list=list.slice(0,15);
+if(mode==="topic") list=list.filter(i=>questions[i][0]===topic);
+answers={};current=0;
+seconds=mode==="full"?3600:mode==="quick"?1200:600;
+document.getElementById("home").hidden=true;
+document.getElementById("quiz").hidden=false;
+clearInterval(clock);
+clock=setInterval(tick,1000);
+show();
+}
+
+function tick(){
+seconds--;
+let m=Math.floor(seconds/60),s=seconds%60;
+document.getElementById("timer").textContent=
+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+if(seconds<=0)finish();
+}
+
+function show(){
+let q=questions[list[current]];
+document.getElementById("number").textContent=
+"Savol "+(current+1)+" / "+list.length+" — "+q[0];
+document.getElementById("bar").style.width=
+((current+1)/list.length*100)+"%";
+document.getElementById("question").textContent=q[1];
+let box=document.getElementById("answers");
+box.innerHTML="";
+q[2].forEach((a,i)=>{
+let label=document.createElement("label");
+label.className="option";
+let input=document.createElement("input");
+input.type="radio";
+input.name="answer";
+input.checked=answers[current]===i;
+input.onchange=()=>answers[current]=i;
+label.append(input,a);
+box.appendChild(label);
+});
+}
+
+function next(){
+if(current<list.length-1){current++;show();}
+else finish();
+}
+
+function finish(){
+clearInterval(clock);
+let correct=0;
+list.forEach((id,i)=>{
+if(answers[i]===questions[id][3])correct++;
+});
+let percent=Math.round(correct/list.length*100);
+document.getElementById("quiz").hidden=true;
+document.getElementById("result").hidden=false;
+document.getElementById("score").textContent=percent+"%";
+document.getElementById("details").textContent=
+"To‘g‘ri javoblar: "+correct+" / "+list.length+
+". Noto‘g‘ri yoki belgilanmagan: "+(list.length-correct);
+}
+</script>
+</body>
+</html>
